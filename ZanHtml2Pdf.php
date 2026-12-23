@@ -38,14 +38,14 @@ use const JSON_UNESCAPED_SLASHES;
 final class ZanHtml2Pdf
 {
     private const string DEVTOOLS_URL = 'http://127.0.0.1:9222';
-    /** The longest one render takes, whatever the request's own limit allows. */
+    /** Maximum duration for a single render, regardless of PHP's execution limit. */
     private const int MOST_RENDER_SECONDS = 30;
-    /** What a render leaves of the request's time, to close its page and answer. */
+    /** Time reserved from the request's remaining limit to close the page and send a response. */
     private const int SECONDS_KEPT_BACK = 2;
     private const int DEVTOOLS_HTTP_SECONDS = 2;
     private const int MAX_MESSAGE_BYTES = 100_000_000;
 
-    /** The page a render has open, for closeAbandonedPage(). */
+    /** DevTools target ID currently open for rendering, used by closeAbandonedPage(). */
     private static ?string $openTargetId = null;
     private static bool $closesAtShutdown = false;
 
@@ -56,10 +56,9 @@ final class ZanHtml2Pdf
     ) {}
 
     /**
-     * How many pages a PDF this renders has. Chromium's PDF writer (Skia)
-     * writes its page tree uncompressed, and each node of it names the
-     * pages under it as `/Count`, so the root's, the largest, is the
-     * whole document's. A PDF that names none counts as one page.
+     * Counts pages in a PDF produced by Chromium's Skia writer. Because Skia
+     * writes the page tree uncompressed with `/Count` on each node, the
+     * largest `/Count` value is the root total. Defaults to 1 if none is found.
      */
     public static function pageCount(string $pdfBytes): int
     {
@@ -84,8 +83,8 @@ final class ZanHtml2Pdf
         }
         $deadline = microtime(as_float: true) + $seconds;
 
-        // A request PHP stops runs no `finally`, only its shutdown functions. A worker keeps one
-        // registered until its script ends, so it is registered once.
+        // Aborted requests skip `finally` and only run shutdown functions.
+        // Workers keep shutdown handlers registered for their lifetime, so register once.
         if (!self::$closesAtShutdown) {
             register_shutdown_function(callback: self::closeAbandonedPage(...));
             self::$closesAtShutdown = true;
@@ -120,7 +119,7 @@ final class ZanHtml2Pdf
                 html: $html,
             );
         } finally {
-            // Closed over HTTP, because a read that timed out may have left the WebSocket part way through a message.
+            // Close over HTTP because a timed-out read may leave the WebSocket mid-message.
             if (self::$openTargetId !== null) {
                 $cleanupError = self::closePage(curl: $this->curl, targetId: self::$openTargetId);
                 self::$openTargetId = null;
@@ -146,9 +145,9 @@ final class ZanHtml2Pdf
     }
 
     /**
-     * How long a render may take: two thirds of PHP's time limit, and no
-     * more than the request has left, so it ends in an answer and not in
-     * PHP stopping the request.
+     * Computes the render timeout as two-thirds of PHP's execution limit,
+     * capped to the request's remaining time so rendering returns an error
+     * instead of hitting a fatal timeout.
      */
     private static function renderSeconds(): float
     {
@@ -161,15 +160,15 @@ final class ZanHtml2Pdf
         if (!is_float(value: $startedAt)) {
             return $seconds;
         }
-        // PHP counts the limit from the request's start, or from the last set_time_limit(), which
-        // it does not tell. A request still running past start + limit was given a new one.
+        // PHP measures max_execution_time from request start or the last set_time_limit(),
+        // which is not exposed. Running past start + limit indicates it was extended.
         $secondsLeft = $startedAt + $limit - microtime(as_float: true);
         return $secondsLeft > 0
             ? min($seconds, $secondsLeft - self::SECONDS_KEPT_BACK)
             : $seconds;
     }
 
-    /** Close the page of a render the request ended in the middle of. */
+    /** Closes any Chromium target left open when the request terminated mid-render. */
     private static function closeAbandonedPage(): void
     {
         if (self::$openTargetId !== null) {
@@ -178,7 +177,7 @@ final class ZanHtml2Pdf
         }
     }
 
-    /** @return string What went wrong, or '' once Chromium has taken the close. */
+    /** @return string Error message, or '' if Chromium closed the page successfully. */
     private static function closePage(ZanCurl $curl, string $targetId): string
     {
         $response = $curl->sendRequest(
@@ -293,9 +292,8 @@ final class ZanHtml2Pdf
             return $pageEnable;
         }
 
-        // A navigation, so the page's load waits for its stylesheets, their @imports, its
-        // pictures and the faces its text is set in, as any page's does: a document set in
-        // place reads complete before any of them arrives, and prints with fallbacks.
+        // Navigate rather than setting HTML directly so load waits for stylesheets,
+        // @imports, images, and webfonts instead of printing with fallbacks.
         $navigation = $this->sendCommand(
             webSocket: $webSocket,
             method: 'Page.navigate',

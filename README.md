@@ -17,7 +17,7 @@ Requires PHP 8.5 or newer with the extensions `ctype`, `curl`, `filter`, `hash`,
 ```php
 use ZanHosting\ZanHtml2Pdf\ZanHtml2Pdf;
 
-$renderer = new ZanHtml2Pdf(); // takes an optional ZanCurl, for HTTP calls to the browser
+$renderer = new ZanHtml2Pdf(); // optionally accepts a ZanCurl instance for DevTools HTTP requests
 $response = $renderer->render(html: '<!doctype html><html><body><h1>Hello</h1></body></html>');
 
 if ($response->isError()) {
@@ -30,9 +30,9 @@ file_put_contents('out.pdf', $response->pdfBytes);
 
 `render()` returns a `ZanHtml2PdfResponse` containing `pdfBytes` on success, or `errorMessage` (with `isError()` returning `true`) on failure. It returns an error response instead of throwing if Chromium isn't running, the connection fails, the deadline expires, or the browser tab can't be closed afterward.
 
-## Time limit
+## Timeouts
 
-Each render uses a single deadline covering connecting, loading, and printing together:
+Each render shares a single deadline across connecting, loading, and printing:
 
 - When PHP has a `max_execution_time` limit (30 seconds by default), the deadline is two-thirds of that limit (20 seconds with the default) and never more than 30 seconds.
 - When `max_execution_time` is 0 (no limit), the deadline is 30 seconds.

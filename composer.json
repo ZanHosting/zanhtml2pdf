@@ -1,6 +1,6 @@
 {
   "name": "zanhosting/zanhtml2pdf",
-  "description": "Renders HTML documents to PDF through a local headless Chromium, from PHP.",
+  "description": "Renders HTML documents to PDF in PHP using a local headless Chromium instance.",
   "homepage": "https://zanhosting.com/",
   "type": "library",
   "license": "Apache-2.0",
