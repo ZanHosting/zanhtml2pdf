@@ -14,20 +14,17 @@
     "php": ">=8.5",
     "ext-curl": "*",
     "ext-json": "*",
-    "zanhosting/zancurl": "^0.1",
-    "zanhosting/zanutils": "^0.1",
-    "zanhosting/zanwebsocket": "^0.1"
+    "zanhosting/zancurl": "self.version",
+    "zanhosting/zanutils": "self.version",
+    "zanhosting/zanwebsocket": "self.version"
   },
   "autoload": {
     "psr-4": {
       "ZanHosting\\ZanHtml2Pdf\\": ""
     }
   },
-  "extra": {
-    "branch-alias": {
-      "dev-main": "0.1.x-dev"
-    }
-  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
   "config": {
     "sort-packages": true
   }

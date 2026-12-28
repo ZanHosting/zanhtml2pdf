@@ -184,7 +184,7 @@ final class ZanHtml2Pdf
             url: self::DEVTOOLS_URL . '/json/close/' . rawurlencode(string: $targetId),
             customOptions: self::devToolsHttpOptions(),
             // The local Chromium on a fixed loopback address, never a public one.
-            publicDestinationOnly: false,
+            publicAddressesOnly: false,
         );
         if ($response->isError()) {
             return 'Chromium page was not closed: ' . $response->errorMessage;
@@ -210,7 +210,7 @@ final class ZanHtml2Pdf
             url: self::DEVTOOLS_URL . '/json/version',
             customOptions: self::devToolsHttpOptions(),
             // The local Chromium on a fixed loopback address, never a public one.
-            publicDestinationOnly: false,
+            publicAddressesOnly: false,
         );
         if ($response->isError()) {
             return new DevTools(

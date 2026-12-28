@@ -10,7 +10,15 @@ It also provides `ZanHtml2Pdf::pageCount()` to count pages directly from uncompr
 composer require zanhosting/zanhtml2pdf
 ```
 
-Requires PHP 8.5 or newer with the extensions `ctype`, `curl`, `filter`, `hash`, `json`, `mbstring`, and `sodium`, plus a local Chromium-based browser exposing its DevTools HTTP endpoint on `http://127.0.0.1:9222` (that address is fixed). For example, start Chrome with `google-chrome --headless=new --remote-debugging-port=9222 --user-data-dir=/some/empty/folder`, and keep port 9222 bound to the loopback interface because anyone who can reach it controls the browser.
+ZanHosting's PHP libraries are released together under one version number, and libraries that use each other must have the same version. Update them all at once, because Composer can leave a library unchanged when you name only that one:
+
+```sh
+composer update "zanhosting/*"
+```
+
+Versions follow [Calendar Versioning](https://calver.org) as year, month, and count: `2026.12.0` is the first version of December 2026. Code that works with one version keeps working with every later version of the same year, unless a security fix makes a change unavoidable. Anything marked `@internal` can change in any version.
+
+Requires PHP 8.5 or newer with the extensions `ctype`, `curl`, `filter`, `hash`, `json`, and `mbstring`, plus a local Chromium-based browser exposing its DevTools HTTP endpoint on `http://127.0.0.1:9222` (that address is fixed). For example, start Chrome with `google-chrome --headless=new --remote-debugging-port=9222 --user-data-dir=/some/empty/folder`, and keep port 9222 bound to the loopback interface because anyone who can reach it controls the browser.
 
 ## Usage
 

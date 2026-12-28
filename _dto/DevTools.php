@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ZanHosting\ZanHtml2Pdf\_dto;
 
+/** @internal */
 final readonly class DevTools
 {
     /**
