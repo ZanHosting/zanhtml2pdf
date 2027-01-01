@@ -38,6 +38,10 @@ file_put_contents('out.pdf', $response->pdfBytes);
 
 `render()` returns a `ZanHtml2PdfResponse` containing `pdfBytes` on success, or `errorMessage` (with `isError()` returning `true`) on failure. It returns an error response instead of throwing if Chromium isn't running, the connection fails, the deadline expires, or the browser tab can't be closed afterward.
 
+## Untrusted HTML
+
+The HTML is opened in a real browser: its scripts run, and it can load any address the browser can reach, including those on your internal network. Escape every value you put into the HTML. If you render HTML from someone you don't trust, remove its scripts and links to other resources first, and run the browser where it can't reach your internal services.
+
 ## Timeouts
 
 Each render shares a single deadline across connecting, loading, and printing:
